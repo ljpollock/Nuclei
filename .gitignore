@@ -1,0 +1,41 @@
+# R data files (large)
+*.rds
+*.RData
+*.rda
+
+# Climate rasters (large)
+*.tif
+*.tiff
+
+# GeoPackages (large)
+*.gpkg
+
+# Output images
+*.png
+*.pdf
+*.jpg
+
+# R temporary files
+.Rhistory
+.RData
+.Ruserdata
+.Rproj.user/
+
+# LaTeX auxiliary files
+*.aux
+*.log
+*.out
+*.toc
+*.bbl
+*.blg
+*.synctex.gz
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Keep these R scripts
+!*.R
+
+# Keep the tex file
+!*.tex

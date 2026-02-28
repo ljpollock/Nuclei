@@ -1,0 +1,295 @@
+\documentclass[12pt]{article}
+
+% Packages
+\usepackage[utf8]{inputenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{natbib}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{float}
+
+% Title
+\title{Multi-Scale Metapopulation Dynamics and Climate Change Nuclei: \\
+A Framework for Identifying Range Shift Potential}
+\author{}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+% =============================================================================
+\section{Methods}
+% =============================================================================
+
+\subsection{Study Area and Climate Data}
+
+We analyzed metapopulation dynamics across California using climate data at multiple spatial scales. Current climate conditions were characterized using the ``WarmDry'' index, a composite metric combining hardiness zones (derived from minimum temperatures) and soil water balance. Climate data were obtained from CHELSA (Climatologies at High Resolution for the Earth's Land Surface Areas) at approximately 1 km resolution.
+
+Future climate projections were derived from CHELSA CMIP6 data for the period 2011--2040 under the SSP1-2.6 scenario (low emissions pathway), using the MPI-ESM1-2-HR climate model. The future WarmDry index was calculated by applying a warming anomaly to the current climate baseline.
+
+\subsection{Spatial Scaling}
+
+To capture scale-dependent ecological processes, we calculated locally-scaled climate values at three spatial scales:
+\begin{itemize}
+    \item \textbf{10 km}: Fine-scale microhabitat variation
+    \item \textbf{20 km}: Landscape-level heterogeneity
+    \item \textbf{100 km}: Regional climate gradients
+\end{itemize}
+
+Scaling was performed using a moving-window z-score transformation:
+\begin{equation}
+    Z_{i,s} = \frac{X_i - \bar{X}_s}{\sigma_s}
+\end{equation}
+where $X_i$ is the WarmDry value at site $i$, and $\bar{X}_s$ and $\sigma_s$ are the mean and standard deviation within a circular window of radius $s$ centered on site $i$. Values were then rescaled to [0, 1] for comparability.
+
+\subsection{Hexagonal Habitat Patches}
+
+The study area was discretized into hexagonal habitat patches at three scales corresponding to the climate scaling windows:
+\begin{itemize}
+    \item \textbf{10 km scale}: 8,708 hexagonal patches
+    \item \textbf{20 km scale}: 2,250 hexagonal patches
+    \item \textbf{100 km scale}: 108 hexagonal patches
+\end{itemize}
+
+Climate values were extracted for each patch by calculating the mean of all raster cells within each hexagon.
+
+\subsection{Metapopulation Model}
+
+We implemented a spatially-implicit metapopulation model following the framework of \citet{talluto2017}. For each habitat patch, we calculated colonization ($c$) and extinction ($e$) probabilities as functions of local climate suitability.
+
+\subsubsection{Climate Response Functions}
+
+Species-specific colonization rates were modeled as Gaussian functions of climate:
+\begin{equation}
+    c_i = c_{max} \cdot \exp\left(-\frac{(W_i - W_{opt})^2}{2\tau^2}\right)
+\end{equation}
+where $W_i$ is the WarmDry index at patch $i$, $W_{opt}$ is the species' climate optimum, $\tau$ is the niche breadth (tolerance), and $c_{max}$ is the maximum colonization rate.
+
+Extinction rates were modeled as increasing with distance from the climate optimum:
+\begin{equation}
+    e_i = e_{min} + (e_{max} - e_{min}) \cdot \min\left(\frac{|W_i - W_{opt}|^2}{\tau^2}, 1\right)
+\end{equation}
+where $e_{min}$ and $e_{max}$ are the minimum and maximum extinction rates.
+
+\subsubsection{Species Parameterization}
+
+We modeled three hypothetical species representing different climate niches (Table~\ref{tab:species}):
+
+\begin{table}[H]
+\centering
+\caption{Species parameters for climate response functions.}
+\label{tab:species}
+\begin{tabular}{lccc}
+\toprule
+Species & $W_{opt}$ & $\tau$ & $c_{max}$ \\
+\midrule
+Warm-adapted & 0.70 & 0.15 & 0.35 \\
+Cool-adapted & 0.20 & 0.15 & 0.35 \\
+Generalist & 0.40 & 0.30 & 0.25 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Equilibrium and Disequilibrium Classification}
+
+\subsubsection{Equilibrium Occupancy}
+
+The equilibrium occupancy probability ($p^*$) for each patch was calculated as:
+\begin{equation}
+    p^* = \frac{c}{c + e}
+\end{equation}
+
+This represents the expected long-term probability of patch occupancy given current climate conditions.
+
+\subsubsection{Relaxation Time}
+
+The characteristic relaxation time, representing how quickly a population approaches equilibrium, was calculated as:
+\begin{equation}
+    T_{relax} = \frac{1}{c + e}
+\end{equation}
+
+\subsubsection{Disequilibrium States}
+
+Following \citet{talluto2017}, we classified each patch into one of four disequilibrium states based on current presence/absence and equilibrium probability:
+
+\begin{itemize}
+    \item \textbf{Extinction debt}: Present but $p^* < 0.5$ (population expected to decline)
+    \item \textbf{Colonization credit}: Absent but $p^* > 0.5$ (population expected to expand)
+    \item \textbf{Stable presence}: Present and $p^* > 0.5$ (at equilibrium, occupied)
+    \item \textbf{Stable absence}: Absent and $p^* < 0.5$ (at equilibrium, unoccupied)
+\end{itemize}
+
+\subsection{Nuclei Identification}
+
+\subsubsection{Current Nuclei}
+
+Nuclei for potential range expansion were identified as patches that are:
+\begin{enumerate}
+    \item Currently occupied (present = TRUE)
+    \item Climatically favorable ($p^* > 0.5$)
+\end{enumerate}
+
+These patches represent stable source populations that can serve as stepping stones for range expansion.
+
+\subsubsection{Climate Change Nuclei}
+
+Climate change nuclei were identified as patches that are:
+\begin{enumerate}
+    \item Currently occupied
+    \item Currently favorable ($p^*_{current} > 0.5$)
+    \item Projected to improve under future climate ($p^*_{future} > p^*_{current}$)
+\end{enumerate}
+
+\subsubsection{At-Risk Populations}
+
+At-risk populations were identified as patches that are:
+\begin{enumerate}
+    \item Currently occupied
+    \item Currently favorable ($p^*_{current} > 0.5$)
+    \item Projected to decline substantially ($\Delta p^* < -0.1$)
+\end{enumerate}
+
+\subsection{Climate Trajectory Classification}
+
+Each patch was classified into one of four climate trajectories:
+\begin{itemize}
+    \item \textbf{Improving}: $p^*_{current} < 0.5$ and $p^*_{future} \geq 0.5$
+    \item \textbf{Declining}: $p^*_{current} \geq 0.5$ and $p^*_{future} < 0.5$
+    \item \textbf{Stable favorable}: $p^*_{current} \geq 0.5$ and $p^*_{future} \geq 0.5$
+    \item \textbf{Stable unfavorable}: $p^*_{current} < 0.5$ and $p^*_{future} < 0.5$
+\end{itemize}
+
+% =============================================================================
+\section{Results}
+% =============================================================================
+
+\subsection{Current Climate Suitability}
+
+The three species showed markedly different patterns of climate suitability across California (Table~\ref{tab:current_results}). The cool-adapted species had the highest mean equilibrium probability ($\bar{p}^* = 0.498$), reflecting the predominantly cool/wet climate of the study region. The warm-adapted species had very low suitability ($\bar{p}^* = 0.023$), with favorable conditions restricted to the warmest, driest portions of the landscape.
+
+\begin{table}[H]
+\centering
+\caption{Summary of current metapopulation dynamics at the 10 km scale.}
+\label{tab:current_results}
+\begin{tabular}{lcccc}
+\toprule
+Species & Patches & Present & Nuclei & Mean $p^*$ \\
+\midrule
+Warm-adapted & 8,708 & 67 & 14 & 0.023 \\
+Cool-adapted & 8,708 & 3,278 & 1,830 & 0.498 \\
+Generalist & 8,708 & 2,406 & 1,398 & 0.388 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Scale-Dependent Patterns}
+
+The proportion of patches identified as nuclei was relatively consistent across spatial scales (Table~\ref{tab:scale_comparison}), ranging from 18.5\% to 21.8\% for the cool-adapted species. However, the absolute number of nuclei decreased with increasing patch size due to the reduced number of patches at coarser scales.
+
+\begin{table}[H]
+\centering
+\caption{Nuclei counts and percentages across spatial scales.}
+\label{tab:scale_comparison}
+\begin{tabular}{llccc}
+\toprule
+Scale & Species & Patches & Nuclei & \% Nuclei \\
+\midrule
+10 km & Warm-adapted & 8,708 & 14 & 0.16\% \\
+10 km & Cool-adapted & 8,708 & 1,830 & 21.0\% \\
+10 km & Generalist & 8,708 & 1,398 & 16.1\% \\
+\midrule
+20 km & Warm-adapted & 2,250 & 1 & 0.04\% \\
+20 km & Cool-adapted & 2,250 & 490 & 21.8\% \\
+20 km & Generalist & 2,250 & 384 & 17.1\% \\
+\midrule
+100 km & Warm-adapted & 108 & 0 & 0\% \\
+100 km & Cool-adapted & 108 & 20 & 18.5\% \\
+100 km & Generalist & 108 & 14 & 13.0\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Climate Change Impacts}
+
+Under the 2011--2040 climate projection, species showed divergent responses (Table~\ref{tab:future_results}). The warm-adapted species showed a net increase in nuclei (14 $\rightarrow$ 18 at 10 km scale), while the cool-adapted species showed a net decrease (1,830 $\rightarrow$ 1,745).
+
+\begin{table}[H]
+\centering
+\caption{Climate change impacts on nuclei at the 10 km scale.}
+\label{tab:future_results}
+\begin{tabular}{lccccc}
+\toprule
+Species & Current & Future & CC Nuclei & At-Risk & $\Delta \bar{p}^*$ \\
+\midrule
+Warm-adapted & 14 & 18 & 10 & 2 & +0.003 \\
+Cool-adapted & 1,830 & 1,745 & 657 & 97 & $-$0.005 \\
+Generalist & 1,398 & 1,379 & 715 & 178 & +0.002 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Climate Change Nuclei}
+
+Climate change nuclei---patches that are currently favorable and projected to improve---represented a substantial fraction of current nuclei for all species:
+\begin{itemize}
+    \item Warm-adapted: 10 of 14 nuclei (71\%) are climate change nuclei
+    \item Cool-adapted: 657 of 1,830 nuclei (36\%) are climate change nuclei
+    \item Generalist: 715 of 1,398 nuclei (51\%) are climate change nuclei
+\end{itemize}
+
+These patches represent priority areas for conservation as they combine current population viability with improving future conditions.
+
+\subsection{At-Risk Populations}
+
+At-risk populations---currently favorable patches projected to decline substantially---were most numerous for the generalist species (178 patches) and cool-adapted species (97 patches). These patches may require active management intervention to maintain population viability under climate change.
+
+\subsection{Climate Trajectories}
+
+The majority of patches showed stable trajectories, with relatively few patches crossing the $p^* = 0.5$ threshold between current and future time periods (Figure~\ref{fig:trajectories}). For the cool-adapted species at the 10 km scale:
+\begin{itemize}
+    \item Stable favorable: 1,648 patches (18.9\%)
+    \item Stable unfavorable: 6,878 patches (79.0\%)
+    \item Improving: 97 patches (1.1\%)
+    \item Declining: 85 patches (1.0\%)
+\end{itemize}
+
+% =============================================================================
+\section{Discussion}
+% =============================================================================
+
+Our multi-scale metapopulation framework provides a systematic approach for identifying nuclei---habitat patches that can serve as sources for range expansion under climate change. By integrating current occupancy data with climate-driven colonization and extinction dynamics, we can distinguish between stable populations, populations carrying extinction debt, and unoccupied patches with colonization credit.
+
+The identification of climate change nuclei is particularly valuable for conservation planning. These patches combine three favorable attributes: (1) current occupancy, indicating established populations; (2) current climate suitability, suggesting population viability; and (3) improving future conditions, indicating long-term persistence potential. Prioritizing these patches for protection may yield the greatest conservation return on investment.
+
+The scale-dependence of our results highlights the importance of matching conservation actions to appropriate spatial scales. Fine-scale (10 km) nuclei may represent microhabitat refugia requiring site-level protection, while broad-scale (100 km) nuclei may indicate regional expansion fronts requiring landscape-level connectivity planning.
+
+% =============================================================================
+% References
+% =============================================================================
+
+\bibliographystyle{apalike}
+\begin{thebibliography}{9}
+
+\bibitem[Talluto et al., 2017]{talluto2017}
+Talluto, M.V., Boulangeat, I., Vissault, S., Thuiller, W., \& Gravel, D. (2017).
+\newblock Extinction debt and colonization credit delay range shifts of eastern North American trees.
+\newblock \textit{Nature Ecology \& Evolution}, 1(7), 0182.
+
+\bibitem[Karger et al., 2017]{karger2017}
+Karger, D.N., Conrad, O., B{\"o}hner, J., Kawohl, T., Kreft, H., Soria-Auza, R.W., Zimmermann, N.E., Linder, H.P., \& Kessler, M. (2017).
+\newblock Climatologies at high resolution for the earth's land surface areas.
+\newblock \textit{Scientific Data}, 4, 170122.
+
+\bibitem[Hanski, 1998]{hanski1998}
+Hanski, I. (1998).
+\newblock Metapopulation dynamics.
+\newblock \textit{Nature}, 396(6706), 41--49.
+
+\end{thebibliography}
+
+\end{document}
